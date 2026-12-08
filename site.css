@@ -1,0 +1,598 @@
+/* VOICE   personal website: calm, precise, quietly proud
+   IDEA    an engineering drawing sheet: frame, zone marks, centring marks, title block
+   PICTURE each section sits on a sheet; the hero drawing is a hybrid motor schematic with the oxidizer feed system emphasised
+   COLOUR  white paper, black ink, cobalt #1240e0 strip and dimensions, safety-orange marks and focus
+   TYPE    Space Grotesk 600 for headings + Inter 400/500/600 for text
+   LAYOUT  cobalt nav strip; full-width bands alternating white and tint; single column on phones
+
+   File map: 1 tokens · 2 base · 3 shared components · 4 nav bar · 5 footer · 6 blank sheets · 7+ sections (added one at a time) */
+
+/* ===== 1. Tokens (plan §3: change only on request) ===== */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--mute:light-dark(#4a5163,#a3abc2);--line:light-dark(#d3d9e8,#2a3452);--zone:light-dark(#eef2ff,#111933);--blue:light-dark(#1240e0,#8aa2ff);--on:light-dark(#fff,#0a0d18);--strip:light-dark(#1240e0,#16297a);--hot:light-dark(#e2531c,#ff8a57);--max:1240px;--pad:max(5vw,16px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
+/* ===== 2. Base ===== */
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,7vw,80px)}
+h2{font-size:clamp(30px,4vw,44px)}
+h3{font-size:clamp(20px,2.2vw,23px)}
+a{color:var(--blue);text-underline-offset:3px}
+.band{padding:clamp(40px,5vw,80px) var(--pad)}.tint{background:var(--zone)}
+.wrap{max-width:var(--max);margin:0 auto}
+.note{font-size:13px;color:var(--mute);margin:0}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.skip{position:absolute;left:12px;top:-80px;z-index:30;padding:12px 16px;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ===== 3. Shared components ===== */
+/* Buttons: .btn outline, .btn.pri cobalt. Always at least 44px tall. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:6px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:600 15px/1.2 Inter,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--zone)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--on)}.btn.pri:hover{filter:brightness(1.12)}
+/* Filter chips: buttons in a role="group", state in aria-pressed */
+.filt{display:flex;flex-wrap:wrap;gap:8px}
+.filt button{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.filt button:hover{border-color:var(--ink)}
+.filt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+/* Tag pills (areas, tools) */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.chips li{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--zone)}
+.tint .chips li{background:var(--bg)}
+/* Title block: the drawing-sheet label used under figures and on blank sheets */
+.tb{display:grid;grid-template-columns:repeat(3,auto);border:1px solid var(--line);font-size:14px;background:var(--bg)}
+.tb span{padding:6px 12px;border-left:1px solid var(--line);white-space:nowrap}.tb span:first-child{border-left:0}
+.tb b{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+@media(max-width:420px){.tb{grid-template-columns:minmax(0,1fr)}.tb span{border-left:0;border-top:1px solid var(--line)}.tb span:first-child{border-top:0}}
+/* Case-study pop-up (one shared <dialog>, filled by script) */
+dialog{width:min(760px,calc(100% - 32px));max-height:calc(100% - 32px);border:0;border-radius:8px;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(5,8,20,.6)}
+/* While a pop-up is open, the page behind it does not scroll */
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px 24px 0}
+.dh h3{font-size:clamp(24px,4vw,30px);margin-top:4px}
+.dh .tag{font-size:13px;font-weight:600;color:var(--mute);margin:0}
+.x{flex:none;width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.db{padding:12px 24px 26px}
+.db h4{margin:20px 0 4px;font:600 15px Inter,sans-serif;color:var(--blue)}
+.db p{margin:0;max-width:64ch}
+/* Toast for short messages (copy, CV) */
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:6px;font-size:15px;width:max-content;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+
+/* ===== 4. Navigation bar ===== */
+.top{background:var(--strip);color:#fff;padding:0 var(--pad)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px}
+.logo{font:600 19px "Space Grotesk",sans-serif;color:#fff;text-decoration:none;margin-right:auto;padding:10px 0}
+.links{display:flex;gap:2px}
+.links a{display:flex;align-items:center;min-height:44px;flex:none;color:#fff;text-decoration:none;padding:0 12px;border-radius:6px;font-weight:500;font-size:15px}
+.links a:hover,.top .btn:hover{background:rgba(255,255,255,.15)}
+.top .btn{border-color:#fff;color:#fff}
+.top a:focus-visible{outline-color:#fff}
+@media(max-width:1020px){.top .wrap{padding-top:10px}.links{order:3;width:100%;flex-wrap:wrap;margin:0 -12px 6px}}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:5}html{scroll-padding-top:76px}}
+@media(min-width:900px) and (max-width:1020px){html{scroll-padding-top:128px}}
+
+/* ===== 5. Footer ===== */
+footer{padding:22px var(--pad);font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+
+/* ===== 6. Blank sheets: placeholders. Each section build removes its own. ===== */
+.sheet{position:relative;min-height:clamp(190px,20vw,240px);margin-top:28px;background:var(--zone);border-radius:4px}
+.tint .sheet{background:var(--bg)}
+.sheet>svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet .fr{fill:none;stroke:var(--line);stroke-width:1.5}
+.sheet .cm{stroke:var(--hot);stroke-width:1.5}
+.sheet .z{fill:var(--mute);font:13px Inter,sans-serif}
+.sheet-in{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:inherit;padding:44px 46px 38px}
+.sheet-in p{margin:0;max-width:62ch;color:var(--mute)}
+.sheet-in .tb{align-self:flex-end}
+.ph-lead{font:600 21px/1.3 "Space Grotesk",sans-serif;color:var(--blue);margin:12px 0 0}
+@media(max-width:600px){.sheet-in{padding:26px 24px 24px}}
+
+/* ===== 7+. Sections: each section's styles are added below when it is built ===== */
+
+/* ===== 7. Hero (section 1) ===== */
+#home{padding-top:clamp(40px,6vw,88px)}
+.hero{display:grid;gap:clamp(32px,4vw,56px);align-items:center}
+@media(min-width:1000px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+.hero .lead{font:600 clamp(19px,2vw,23px)/1.3 "Space Grotesk",sans-serif;color:var(--blue);margin:12px 0 0}
+.hero .intro{font-size:18px;max-width:46ch;margin:20px 0 0}
+.proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:28px 0 0;border:1px solid var(--line)}
+.proof div{padding:12px 14px;border-left:1px solid var(--line)}.proof div:first-child{border-left:0}
+.proof dt{font:600 22px/1.1 "Space Grotesk",sans-serif}
+.proof dd{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--mute)}
+.proof .nx{display:block;margin-top:8px;color:var(--ink);font-weight:500}
+.proof .nx::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;background:var(--hot);border-radius:1px}
+@media(max-width:520px){.proof{grid-template-columns:minmax(0,1fr)}.proof div{border-left:0;border-top:1px solid var(--line)}.proof div:first-child{border-top:0}}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.avail{display:flex;flex-wrap:wrap;gap:4px 20px;margin:20px 0 0;font-size:14px;color:var(--mute)}
+.avail span::before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 2px 0;background:var(--hot);border-radius:1px}
+/* Drawing on a sheet: feed system in cobalt and heavier, motor in thin ink, orange balloons */
+.hero-fig{margin:0;min-height:0}
+.hero-fig .sheet-in{gap:18px;padding:40px 42px 34px}
+.hd{display:block;width:100%;height:auto}
+.hd .f{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.hd .ff{fill:var(--bg)}
+.hd .fs{fill:none;stroke:var(--blue);stroke-width:1.3;stroke-linecap:round}
+.hd .fa{fill:var(--blue)}
+.hd .hl{stroke:var(--blue);stroke-width:1.2;opacity:.45}
+.hd .hg{stroke:var(--mute);stroke-width:1}
+.hd .m{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+.hd rect.m{fill:url(#hGrain)}
+.hd .cl{fill:none;stroke:var(--mute);stroke-width:.8;stroke-dasharray:10 3 2 3}
+.hd .env{fill:none;stroke:var(--blue);stroke-width:1;stroke-dasharray:6 4;opacity:.75}
+.hd .lbl{font:600 11px Inter,sans-serif;letter-spacing:.08em;fill:var(--blue)}
+.hd .m-l{fill:var(--mute)}
+.hd .tk{font:600 17px "Space Grotesk",sans-serif;fill:var(--blue);text-anchor:middle}
+.hd .sym{font:600 9px Inter,sans-serif;fill:var(--blue);text-anchor:middle;dominant-baseline:central}
+.hd .ld path{fill:none;stroke:var(--hot);stroke-width:1}
+.hd .bl circle{fill:var(--bg);stroke:var(--hot);stroke-width:1.5}
+.hd .bl text{font:600 12px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.figfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.parts{columns:2;column-gap:24px;margin:0;padding:0;list-style:none;font-size:13px;line-height:1.35;color:var(--mute);counter-reset:p;flex:1 1 300px}
+.parts li{position:relative;break-inside:avoid;padding:3px 0 3px 28px;counter-increment:p}
+.parts li.feed{color:var(--ink)}
+.parts li::before{content:counter(p);position:absolute;left:0;top:2px;width:20px;height:20px;box-sizing:border-box;display:grid;place-items:center;border:1.5px solid var(--hot);border-radius:50%;font-size:11px;font-weight:600;color:var(--ink)}
+.hero-fig figcaption{font-size:13px;color:var(--mute)}
+.hero-fig .tb{align-self:auto}
+@media(max-width:520px){.parts{columns:1}.hero-fig .sheet-in{padding:24px 20px 22px}}
+
+/* ===== 8. loxsim feature block (section 4b, in the Projects band) =====
+   Lead + proof cells, capabilities, case studies with the live feed-line drawing, validation strip.
+   Pressure on the drawing: one cobalt ramp up to the 49 bar target, orange above the 54 bar limit. */
+.lx{margin-top:28px;display:grid;gap:clamp(36px,4vw,56px)}
+.lx h4{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.lx-tag{font-size:14px;font-weight:600;color:var(--hot);margin:0}
+.lx-head h3{font-size:clamp(34px,4.6vw,52px);margin-top:6px}
+.lx-sub{font:600 clamp(18px,1.9vw,21px)/1.3 "Space Grotesk",sans-serif;color:var(--blue);margin:10px 0 0}
+.lx-lead{font-size:18px;max-width:62ch;margin:16px 0 0}
+.lx-lead.lx-narrow{max-width:50ch}
+.lx-head .proof{max-width:62ch;font-size:18px}
+.lx-sec{border-top:1.5px solid var(--ink);padding-top:18px}
+.lx-sec>h3{font-size:clamp(24px,2.8vw,30px)}
+.lx-sec>.lx-lead{margin-top:8px;font-size:17px}
+.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:2px;margin:20px 0 0;padding:0;list-style:none;background:var(--line);border:1px solid var(--line)}
+.caps li{background:var(--bg);padding:14px 16px}
+.tint .caps li{background:var(--bg)}
+.caps b{display:block;font:600 15px/1.3 "Space Grotesk",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caps b::before{content:"";display:inline-block;width:7px;height:7px;margin:0 9px 2px 0;background:var(--blue);border-radius:1px}
+.caps span{display:block;font-size:14px;line-height:1.45;color:var(--mute);margin-top:4px}
+.caps li.soon b::before{background:var(--hot)}
+.caps li.soon{position:relative}
+.cap-st{position:absolute;left:16px;right:16px;bottom:6px;text-align:right;font-size:13px;font-weight:600;color:var(--hot)}
+.scope{font-size:14px;color:var(--mute);margin:10px 0 0}
+/* Case studies */
+.cs{display:grid;gap:clamp(24px,3vw,40px);margin-top:20px;align-items:start}
+@media(min-width:1060px){.cs{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}}
+.cs-n{font-size:13px;font-weight:600;color:var(--hot);margin:0}
+.cs h4.t{font:600 22px/1.2 "Space Grotesk",sans-serif;color:var(--ink);margin:4px 0 0}
+.cs .s{font-size:15px;color:var(--mute);margin:4px 0 0}
+.cs ul{margin:14px 0 0;padding:0 0 0 18px}
+.cs li{margin:0 0 10px;max-width:60ch}
+.cs li::marker{color:var(--blue)}
+.cs .cta{margin-top:18px}
+.cs-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:22px;padding:14px 16px;border:1.5px dashed var(--line);border-radius:6px}
+.cs-next p{margin:0;font-size:15px}.cs-next b{font-family:"Space Grotesk",sans-serif}
+/* Live drawing on a sheet */
+.lxd{margin:0;min-height:0}
+.lxd .sheet-in{gap:14px;padding:38px 40px 32px}
+@media(max-width:600px){.lxd .sheet-in{padding:24px 18px 22px}}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.sw button:hover{border-color:var(--ink)}
+.sw button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sw-info{font-size:14px;color:var(--mute);margin:0;min-height:3em;max-width:70ch}
+.ld{display:block;width:100%;height:auto}
+.ld .w{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+.ld .wf{fill:var(--bg)}
+.ld .hl{stroke:var(--blue);stroke-width:1.2;opacity:.45}
+.ld .ins{fill:none;stroke:var(--blue);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.ld .dim{fill:none;stroke:var(--mute);stroke-width:.9}
+.ld .dt{font:500 12px Inter,sans-serif;fill:var(--mute);text-anchor:middle}
+.ld .tk{font:600 15px "Space Grotesk",sans-serif;fill:var(--blue);text-anchor:middle}
+.ld .sym{font:600 9px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.ld .lead path{fill:none;stroke:var(--hot);stroke-width:1}
+.ld .bl circle{fill:var(--bg);stroke:var(--hot);stroke-width:1.5}
+.ld .bl text{font:600 12px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.ld .cav{fill:none;stroke:var(--hot);stroke-width:2;stroke-dasharray:3 2}
+.ramp{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.ramp i{display:block;width:min(260px,60vw);height:10px;border-radius:2px;border:1px solid var(--line)}
+.rd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid var(--line);background:var(--bg)}
+.rd div{padding:8px 12px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.rd div:nth-child(3n+1){border-left:0}.rd div:nth-child(-n+3){border-top:0}
+.rd dt{font-size:13px;color:var(--mute)}
+.rd dd{margin:2px 0 0;font:600 18px/1.2 "Space Grotesk",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rd dd.bad{color:var(--hot)}
+@media(max-width:520px){.rd{grid-template-columns:repeat(2,minmax(0,1fr))}.rd div{border-left:1px solid var(--line)!important;border-top:1px solid var(--line)!important}.rd div:nth-child(2n+1){border-left:0!important}.rd div:nth-child(-n+2){border-top:0!important}}
+.pl{display:flex;align-items:center;gap:12px}
+.pl input{flex:1;accent-color:var(--blue);height:44px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:0;padding:0;list-style:none}
+.lg li::before{content:"";display:inline-block;width:16px;height:0;margin:0 7px 4px 0;border-top:2px solid var(--blue)}
+.lg li.mx::before{border-top:1px solid var(--mute)}
+.lg li.lim::before{border-top:1.5px solid var(--ink)}
+.lg li.tgt::before{border-top:1.5px dashed var(--ink)}
+.trace{position:relative;height:210px;touch-action:none;cursor:ew-resize}
+.trace>svg{position:absolute;inset:0;width:100%;height:100%}
+.trace .ax{stroke:var(--line);stroke-width:1}
+.trace .tl{font:12px Inter,sans-serif;fill:var(--mute)}
+.trace .vp{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round}
+.trace .mxp{fill:none;stroke:var(--mute);stroke-width:1;stroke-linejoin:round}
+.trace .lim{stroke:var(--ink);stroke-width:1.5}
+.trace .tgt{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:6 4}
+.trace .win{fill:var(--zone)}
+.tint .trace .win{fill:var(--zone)}
+.trace .ph{stroke:var(--hot);stroke-width:1.5}
+.lxd figcaption{font-size:13px;color:var(--mute)}
+/* Validation strip */
+.vs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:20px 0 0;padding:0;list-style:none;max-width:900px}
+.vs a{display:flex;flex-direction:column;justify-content:space-between;min-height:64px;padding:8px;border-radius:4px;text-decoration:none;font:600 14px "Space Grotesk",sans-serif;color:var(--on);background:var(--blue)}
+.vs a small{font:500 12px Inter,sans-serif;opacity:.9}
+.vs a.partial{background:var(--bg);color:var(--ink);border:2px solid var(--blue)}
+.vs a.fail{background:var(--bg);color:var(--ink);border:2px dashed var(--hot)}
+.vs a:hover{filter:brightness(1.1)}
+@media(max-width:700px){.vs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.vkey{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:10px 0 0;padding:0;list-style:none}
+.vkey li::before{content:"";display:inline-block;width:12px;height:12px;margin:0 7px -1px 0;border-radius:2px;background:var(--blue)}
+.vkey li.partial::before{background:none;border:2px solid var(--blue)}
+.vkey li.fail::before{background:none;border:2px dashed var(--hot)}
+/* Pop-ups for this block: wider dialog for the table, status chips */
+dialog.wide{width:min(1080px,calc(100% - 32px))}
+.vt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.vt th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+.vt td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.vt td:first-child{font:600 15px "Space Grotesk",sans-serif;white-space:nowrap}
+.vt .why{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.st{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--blue);color:var(--on)}
+.st.partial{background:none;color:var(--ink);border:1.5px solid var(--blue)}
+.st.fail{background:none;color:var(--ink);border:1.5px dashed var(--hot)}
+.box{border:1.5px solid var(--blue);border-radius:6px;padding:14px 16px;margin-top:14px}
+.box p+p{margin-top:8px}
+.db ul{margin:6px 0 0;padding-left:18px}.db li{margin-bottom:6px;max-width:64ch}
+.cv-opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cv-opts li{margin:0}
+.cv-opt{width:100%;min-height:44px;padding:0 16px;text-align:left;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.cv-opt:hover{border-color:var(--ink)}
+.cv-wrap{position:relative;display:inline-flex}
+.cv-menu{display:none;position:absolute;top:100%;left:0;z-index:10;min-width:270px;margin:6px 0 0;padding:6px;list-style:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(5,8,20,.18)}
+.cv-menu li{margin:0}
+.cv-menu li+li{margin-top:6px}
+.cv-wrap:hover .cv-menu,.cv-wrap:focus-within .cv-menu,.cv-wrap.open .cv-menu{display:block}
+.cv-menu::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-size:13px;color:var(--mute)}}
+.lx-more{font-size:clamp(24px,2.8vw,30px);margin-top:clamp(44px,5vw,72px)}
+/* loxsim playback buttons (validation table) and the playback pop-up */
+.pbs{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.pbb{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:6px;border:1.5px solid var(--blue);background:none;color:var(--blue);font:600 13px/1.25 Inter,sans-serif;text-align:left;cursor:pointer}
+.pbb::before{content:"";flex:none;width:0;height:0;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.pbb:hover{background:var(--zone)}
+.vt td:last-child{min-width:170px}
+dialog.pbd{width:min(1440px,calc(100% - 24px));height:calc(100% - 24px);max-height:none}
+dialog.pbd[open]{display:flex;flex-direction:column}
+.pbd .dh{padding:16px 20px 0}
+.pbd .dh h3{font-size:clamp(18px,2.4vw,24px)}
+.pbx{display:flex;gap:10px;align-items:center;flex:none}
+.pbw{position:relative;flex:1;min-height:0;padding:12px 16px 16px}
+.pbw .note{position:absolute;left:32px;top:28px}
+.pbw iframe{position:relative;display:block;width:100%;height:100%;border:1px solid var(--line);border-radius:6px;background:transparent}
+@media(max-width:600px){.pbx .btn{display:none}.vt td:last-child{min-width:0}}
+
+/* ===== 9. loxsim case study 1: full report page (case-study-1.html) =====
+   The report text as written, set on the site's paper: recommendations first, figures on white plates
+   (the repo PNGs are drawn on white), tables in the drawing-sheet style, playback buttons beside figures. */
+.rep-head{padding-bottom:20px}
+.rep-t{font-size:clamp(30px,4.4vw,52px);max-width:22ch;margin-top:12px}
+.rep-sub{font-size:18px;max-width:66ch;margin:16px 0 0}
+.rep-meta{font-size:14px;color:var(--mute);margin:10px 0 0}
+.rep-nav{display:flex;gap:4px;margin-top:22px;padding:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg)}
+.rep-nav a{flex:none;display:flex;align-items:center;min-height:40px;padding:0 10px;border-radius:6px;font-size:14px;font-weight:500;text-decoration:none;color:var(--ink)}
+.rep-nav a:hover{background:var(--zone)}
+@media(min-width:900px){.rep-nav{position:sticky;top:64px;z-index:4}}
+.rep-band{padding-top:12px}
+.rep{max-width:980px}
+.rep h2{font-size:clamp(26px,3vw,34px);margin:clamp(40px,5vw,64px) 0 12px;padding-top:16px;border-top:1.5px solid var(--ink)}
+.rep h3{margin:34px 0 10px}
+.rep p,.rep li{max-width:72ch}
+.rep p{margin:12px 0 0}
+.rep ul,.rep ol{padding-left:20px}.rep li{margin:6px 0}
+.rep strong{font-weight:600}
+.rep .decisions{border:1.5px solid var(--blue);border-radius:8px;padding:6px clamp(16px,2.4vw,28px) 22px;margin-top:8px}
+.rep .decisions h2{border-top:0;margin-top:16px;padding-top:0}
+.rep .rec{border-top:1px solid var(--line);padding-top:6px;margin-top:14px}
+.rep .rec:first-of-type{border-top:0}
+.rep .recbox{border-left:4px solid var(--blue);background:var(--zone);padding:12px 18px 16px;margin-top:16px;border-radius:0 6px 6px 0}
+.rep .box{border:1px solid var(--line);background:var(--zone);padding:6px 18px 16px;margin-top:18px;border-radius:6px}
+.tint .rep .box{background:var(--bg)}
+.rep .companion{font-size:15px;color:var(--mute);margin-top:18px}
+.tw{margin-top:14px}
+.tw table{border-collapse:collapse;font-size:14px;min-width:min(100%,560px);width:100%}
+.tw th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);padding:8px 10px;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.tw td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+.rep .cols{display:grid;gap:8px 28px;align-items:start}
+@media(min-width:900px){.rep .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.rf{margin:20px 0 0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px}
+.rf a{display:block;cursor:zoom-in}
+.rf img{display:block;width:100%;height:auto}
+.rf.short img{max-width:640px;margin:0 auto}
+.rf.narrow img{max-width:720px;margin:0 auto}
+@media(min-width:1100px){.rep .rf:not(.short):not(.narrow){margin-right:calc(-1 * min(240px,(100vw - 980px)/2 - 40px))}}
+.pbrow{flex-direction:row;flex-wrap:wrap;margin-top:12px}
+.rschem{margin-top:18px}
+.ld .pipefill{fill:var(--blue);opacity:.35}
+.rep .cta{margin-top:48px}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+
+/* ===== 10. loxsim validation pages (validation-NN.html) =====
+   Same report styles as block 9; status chip, the 12-tile strip with the current page marked, "in one line" callout. */
+.vstat{margin:14px 0 0}.vstat .st{font-size:15px;padding:4px 14px}
+.vs-page{margin-top:18px}
+.vs-page a{min-height:52px}
+.vs-page a[aria-current=page]{outline:3px solid var(--hot);outline-offset:2px}
+.rep blockquote.one{margin:18px 0 0;padding:14px 18px;border-left:4px solid var(--blue);background:var(--zone);border-radius:0 6px 6px 0;font-size:17px}
+.rep blockquote.one p{margin:0}
+.rf figcaption{font-size:13px;color:#4a5163;margin:8px 4px 2px}
+.vpage .tw td .pbb{white-space:normal}
+.vnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line)}
+.vnav .btn{white-space:normal;text-align:left;max-width:min(100%,460px);min-height:44px;padding:8px 16px}
+
+/* ===== 11. Research and publications (section 5) =====
+   One article per research context: text left, a small schematic on a sheet right (hero drawing classes, .hd).
+   Publications: year and role in a narrow column, citation, plain-language summary and my part. */
+.sec-lead{font-size:18px;max-width:62ch;margin:14px 0 0}
+.sub-h{font-size:clamp(24px,2.8vw,30px);margin-top:clamp(44px,5vw,72px);padding-top:18px;border-top:1.5px solid var(--ink)}
+.rx-list{display:grid;gap:clamp(36px,4vw,56px);margin-top:clamp(28px,3vw,40px)}
+.rx{display:grid;gap:22px 40px;align-items:start}
+@media(min-width:960px){.rx{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
+.rx+.rx{border-top:1px solid var(--line);padding-top:clamp(28px,3vw,44px)}
+.rx-when{font-size:13px;font-weight:600;color:var(--hot);margin:0}
+.rx h3{font-size:clamp(22px,2.4vw,26px);margin-top:6px}
+.rx-org{font-size:15px;color:var(--mute);margin:6px 0 0}
+.rx-role{font-size:15px;font-weight:500;margin:2px 0 0}
+.rx-proj{font:600 17px/1.35 "Space Grotesk",sans-serif;color:var(--blue);margin:16px 0 0;max-width:60ch}
+.rx-proj span{display:block;font:500 13px Inter,sans-serif;color:var(--mute);margin-top:3px}
+.rx-b{margin:12px 0 0;padding:0 0 0 18px}
+.rx-b li{margin:0 0 8px;max-width:64ch}.rx-b li::marker{color:var(--blue)}
+.rx-b b{font-weight:600}
+.rx-res{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:14px 0 0;padding:10px 14px;border:1px solid var(--line);max-width:64ch}
+.rx-res b{font:600 22px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.rx-res span{flex:1 1 240px;font-size:13px;line-height:1.4;color:var(--mute)}
+.rx .chips{margin-top:14px}
+.rx-pub{font-size:15px;margin:14px 0 0}
+.rx-fig{margin:0;min-height:0}
+.rx-fig .sheet-in{gap:12px;padding:30px 30px 24px}
+.rx-fig figcaption{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.rx-fig .sheet-in{padding:20px 16px 18px}}
+.rxd .por circle{fill:none;stroke:var(--ink);stroke-width:1.2}
+.rxd .ex{fill:none;stroke:var(--hot);stroke-width:1.3;stroke-dasharray:4 3}
+.rxd .dm{fill:none;stroke:var(--mute);stroke-width:1}
+.rxd .ld2{fill:none;stroke:var(--hot);stroke-width:1}
+.rxd .tx{font:500 12px Inter,sans-serif;fill:var(--ink)}
+.rxd .tk2{font:600 14px "Space Grotesk",sans-serif;fill:var(--blue)}
+.rxd .sym2{font:600 11px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.rxd .mf{fill:var(--bg)}
+.rxd .ma{fill:var(--ink)}
+.rxd .lbl{font-size:10px}
+/* Publications */
+.pubs{margin:20px 0 0;padding:0;list-style:none;display:grid}
+.pub{display:grid;gap:8px 28px;padding:22px 0;border-bottom:1px solid var(--line)}
+.pub:first-child{padding-top:6px}
+@media(min-width:760px){.pub{grid-template-columns:130px minmax(0,1fr)}}
+.pub-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+@media(min-width:760px){.pub-meta{flex-direction:column;align-items:flex-start}}
+.pub-y{font:600 26px/1 "Space Grotesk",sans-serif}
+.role{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap;border:1.5px solid var(--blue);color:var(--ink)}
+.role.first{background:var(--blue);color:var(--on)}
+.cite{margin:0;max-width:72ch}
+.cite b{font-weight:600}
+.cite a{font-weight:500}
+.pub-sum{margin:10px 0 0;max-width:72ch;color:var(--mute)}
+.pub-part{margin:8px 0 0;max-width:72ch;font-size:15px}
+.pub-links{display:flex;flex-wrap:wrap;gap:4px 20px;margin:10px 0 0;font-size:14px}
+.pub-links a{display:inline-flex;align-items:center;min-height:32px;overflow-wrap:anywhere}
+
+/* ===== 12. Education and coursework (section 6) =====
+   Degrees on the left as a drawing-sheet table; course projects on the right, each opening with <details>. */
+.edu{display:grid;gap:clamp(32px,4vw,56px);margin-top:28px;align-items:start}
+@media(min-width:1000px){.edu{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.edu-deg{border:1px solid var(--line);background:var(--bg)}
+.edu-school{padding:18px 20px;border-bottom:1.5px solid var(--ink)}
+.edu-school h3{font-size:clamp(20px,2.2vw,23px)}
+.edu-school p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.deg{padding:16px 20px;border-top:1px solid var(--line)}
+.deg:nth-child(2){border-top:0}
+.deg-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+.deg h4{margin:0;font:600 18px/1.25 "Space Grotesk",sans-serif}
+.deg-top span{font-size:14px;color:var(--mute);white-space:nowrap}
+.deg .chips{margin-top:10px}
+.deg .chips li{background:var(--zone)}
+.deg p{margin:10px 0 0;font-size:15px;max-width:60ch}
+.edu-crs .sub-h{margin-top:0;padding-top:0;border-top:0}
+.edu-hl{margin:8px 0 0;font-size:15px;color:var(--mute)}.edu-hl b{color:var(--ink);font-weight:600}
+.crs{margin:16px 0 0;padding:0;list-style:none;border-top:1.5px solid var(--ink)}
+.crs+.crs{margin-top:0;border-top:0}
+.crs li{border-bottom:1px solid var(--line)}
+.crs summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline;min-height:44px;padding:12px 36px 12px 0;cursor:pointer;list-style:none;position:relative}
+.crs summary::-webkit-details-marker{display:none}
+.crs summary::after{content:"+";position:absolute;right:6px;top:10px;font:500 22px/1 Inter,sans-serif;color:var(--blue)}
+.crs details[open] summary::after{content:"−"}
+.c-n{font:600 16px/1.3 "Space Grotesk",sans-serif}
+.c-m{font-size:13px;color:var(--mute);grid-column:1}
+.c-t{grid-column:2;grid-row:1/span 2;font-size:13px;color:var(--mute);text-align:right;max-width:18ch}
+.c-b{padding:0 36px 14px 0}
+.c-b p{margin:0;max-width:64ch;font-size:15px}
+.c-b .c-r{margin-top:6px;color:var(--mute)}.c-r b{color:var(--ink);font-weight:600}
+#crsBtn{margin-top:18px}
+@media(max-width:520px){.crs summary{grid-template-columns:minmax(0,1fr)}.c-t{grid-column:1;grid-row:auto;text-align:left;max-width:none}}
+.rxd rect.m{fill:var(--bg)}
+/* Section 6 additions: B.Sc. final-project bullets, relevant coursework list (links to course projects) */
+.deg-b{margin:8px 0 0;padding:0 0 0 18px;font-size:15px}.deg-b li{margin:0 0 6px;max-width:60ch}.deg-b li::marker{color:var(--blue)}
+.edu-left{display:grid;gap:clamp(24px,3vw,32px)}
+.rel{border:1px solid var(--line);background:var(--bg)}
+.rel-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:16px 20px;border-bottom:1.5px solid var(--ink)}
+.rel-h h3{font-size:clamp(20px,2.2vw,23px)}
+.rel-h span{font-size:14px;color:var(--mute)}
+.rel-l{columns:2 240px;column-gap:0;margin:0;padding:6px 0;list-style:none;counter-reset:r}
+.rel-l li{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 20px 4px 52px;position:relative;break-inside:avoid;counter-increment:r;font-size:15px;line-height:1.3}
+.rel-l li::before{content:counter(r);position:absolute;left:20px;width:22px;font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.rel-l li span{flex:1}
+.rel-p{flex:none;min-height:32px;padding:0 10px;border-radius:16px;border:1.5px solid var(--blue);background:none;color:var(--blue);font:600 12px Inter,sans-serif;cursor:pointer}
+.rel-p:hover{background:var(--zone)}
+.rel{margin-top:clamp(32px,4vw,48px)}
+.rel-l{columns:3 300px}
+.deg .deg-r{margin:8px 0 0;font:600 15px/1.3 "Space Grotesk",sans-serif;color:var(--blue)}
+.deg .deg-r+.deg-d{margin-top:4px}
+/* Relevant coursework: row-wise grid so the shown and hidden lists read on in order; one counter across both */
+.rel{counter-reset:r}
+.rel-l{columns:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));counter-reset:none;padding:6px 0}
+.rel-l+.rel-l{padding-top:0}
+.rel-f{padding:6px 20px 18px}
+.rel-l li.rel-bli{counter-increment:none;padding-left:20px}.rel-l li.rel-bli::before{content:none}
+.rel-l li.rel-bli{padding-bottom:10px}
+
+/* ===== 13. Skills and tools (section 7) =====
+   One drawing-sheet card per group: header with count, a ruled list, the first five shown, "Show all" for the rest. */
+.sk-lead{margin:12px 0 0;max-width:62ch;color:var(--mute)}
+.sk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(16px,2vw,24px);margin-top:28px;align-items:start}
+.sk-c{border:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column}
+.sk-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:14px 18px;border-bottom:1.5px solid var(--ink)}
+.sk-h h3{font-size:clamp(18px,1.9vw,20px)}
+.sk-h span{flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sk-l{margin:0;padding:4px 0;list-style:none}
+.sk-l li{display:grid;grid-template-columns:6px minmax(0,1fr) auto;align-items:baseline;gap:0 12px;padding:8px 18px;border-top:1px solid var(--line);font-size:15px;line-height:1.35}
+.sk-l li:first-child{border-top:0}
+.sk-l li::before{content:"";width:6px;height:6px;background:var(--hot);transform:translateY(-2px)}
+.sk-l li small{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.sk-f{padding:4px 18px 16px}
+.sk-f .btn{min-height:40px;font-size:14px;padding:0 14px}
+@media(max-width:420px){.sk-f .btn{width:100%}}
+
+/* ===== 14. About (section 2) =====
+   Profile story left, quick facts right as a drawing-sheet table; stacked below 1000px. */
+.ab{display:grid;gap:clamp(28px,4vw,56px);margin-top:28px;align-items:start}
+@media(min-width:1000px){.ab{grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr)}}
+.ab-txt p{margin:0;font-size:18px;max-width:64ch;text-align:justify;hyphens:auto}
+.ab-txt p+p{margin-top:16px}
+.ab-facts{margin:0;border:1px solid var(--line);border-top:1.5px solid var(--ink);background:var(--bg)}
+.ab-facts div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:12px;padding:11px 18px;border-top:1px solid var(--line)}
+.ab-facts div:first-child{border-top:0}
+.ab-facts dt{font-size:13px;font-weight:700;color:var(--ink);padding-top:2px}
+.ab-facts dd{margin:0;font-size:15px}
+@media(max-width:420px){.ab-facts div{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+/* Section 6 changes (2026-12-05): course number dropped; Personal/Group (and Literature review) shown as a small tag next to the name.
+   Course count in the coursework header in orange. (The loxsim "Featured project" tag is set orange in block 8.) */
+.c-mode{display:inline-block;vertical-align:2px;margin-left:6px;padding:1px 8px;border-radius:10px;border:1.5px solid var(--line);font:600 12px/1.4 Inter,sans-serif;color:var(--mute);letter-spacing:0;white-space:nowrap}
+@media(min-width:521px){.c-t{grid-row:1}}
+@media(max-width:520px){.c-t{grid-row:2}}
+.rel-h span#relN{font-size:15px;font-weight:600;color:var(--hot)}
+
+/* ===== 15. Experience (section 3) =====
+   One entry per employer: dates and place on the left, then the programs as a ruled list on a cobalt rail with orange marks.
+   Each program has my role as a tag and buttons that open its case studies (shared pop-up, site.js block 3/4). */
+.xp{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:clamp(36px,4vw,56px)}
+.xp-e{display:grid;gap:8px 40px}
+@media(min-width:900px){.xp-e{grid-template-columns:190px minmax(0,1fr)}}
+.xp-when{border-top:1.5px solid var(--ink);padding-top:12px}
+.xp-d{font:600 15px/1.3 "Space Grotesk",sans-serif;color:var(--hot);margin:0}
+.xp-pl{font-size:14px;color:var(--mute);margin:4px 0 0}
+@media(min-width:900px){.xp-main{border-top:1.5px solid var(--ink);padding-top:12px}}
+.xp-main>h3{font-size:clamp(24px,2.8vw,30px)}
+.xp-k{font-size:15px;color:var(--mute);margin:4px 0 0}
+.xp-r{font:600 17px/1.3 "Space Grotesk",sans-serif;color:var(--blue);margin:10px 0 0}
+.xp-c{margin:10px 0 0;max-width:68ch}
+.xp-main>.chips{margin-top:12px}
+.xp-s{list-style:none;margin:20px 0 0;padding:0;border-left:2px solid var(--blue)}
+.xp-s>li{position:relative;padding:16px 0 16px 22px;border-top:1px solid var(--line)}
+.xp-s>li:first-child{border-top:0;padding-top:4px}
+.xp-s>li::before{content:"";position:absolute;left:-6px;top:24px;width:10px;height:10px;background:var(--hot);border-radius:1px}
+.xp-s>li:first-child::before{top:12px}
+.xp-sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.xp-sh h4{margin:0;font:600 18px/1.3 "Space Grotesk",sans-serif}
+.xp-st{font-size:13px;font-weight:600;color:var(--mute)}
+.xp-nx{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+.xp-nx::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;background:var(--hot);border-radius:1px}
+.xp-my{display:inline-block;margin:8px 0 0;padding:2px 10px;border:1.5px solid var(--blue);border-radius:12px;font-size:13px;font-weight:600;line-height:1.4}
+.xp-t{margin:8px 0 0;max-width:68ch}
+.xp-l{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.xp-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:6px;border:1.5px solid var(--blue);background:none;color:var(--blue);font:600 14px/1.25 Inter,sans-serif;text-align:left;cursor:pointer}
+.xp-b::after{content:"→";flex:none}
+.xp-b:hover{background:var(--zone)}
+.xp-foot{margin:32px 0 0;font-size:15px;color:var(--mute)}
+
+/* ===== 16. Projects explorer (section 4) =====
+   Role presets, source and area filters (chips), then cards with a line drawing on a tinted strip.
+   The title button stretches over the whole card; flagships carry a cobalt top edge and an orange tag. */
+.pj-lead{font-size:17px;max-width:66ch;margin:10px 0 0}
+.pj-f{display:grid;gap:12px;margin-top:22px}
+.pj-row{display:grid;gap:6px 16px;align-items:center}
+@media(min-width:760px){.pj-row{grid-template-columns:64px minmax(0,1fr)}}
+.pj-lab{font-size:13px;font-weight:600;color:var(--mute)}
+.pj-n{font-size:14px;color:var(--mute);margin:20px 0 0}
+.pj-grid{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:clamp(16px,2vw,24px)}
+.pj{position:relative;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.pj:hover{border-color:var(--ink)}
+.pj:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.pj.flag{border-top:4px solid var(--blue)}
+.pj-art-w{background:var(--zone);border-bottom:1px solid var(--line);padding:12px 16px}
+.pj-art{display:block;width:100%;height:auto;max-height:118px}
+.pj-art .f{stroke-width:2}
+.pj-art .t{fill:none;stroke:var(--mute);stroke-width:.8}
+.pj-art .pt{fill:var(--ink)}
+.pj-art .lim{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4}
+.pj-art .tx{font:500 11px Inter,sans-serif;fill:var(--mute)}
+.pj-art .dm2{fill:none;stroke:var(--mute);stroke-width:1}
+.pj-art .hl2{fill:none;stroke:var(--blue);stroke-width:1;opacity:.45}
+.pj-art .por circle{fill:none;stroke:var(--ink);stroke-width:1.1}
+.pj-art .sym2{font:600 11px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.pj-body{display:flex;flex-direction:column;gap:8px;padding:14px 18px 16px;flex:1}
+.pj-tag{margin:0;font-size:13px;font-weight:600;color:var(--mute)}
+.pj-fl{color:var(--hot);margin-right:8px}
+.pj h4{margin:0;font:600 18px/1.25 "Space Grotesk",sans-serif}
+.pj-open{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pj-open::after{content:"";position:absolute;inset:0}
+.pj-open:focus-visible{outline:none}
+.pj-line{margin:0;font-size:15px;color:var(--mute)}
+.pj .chips li{font-size:12px;background:var(--zone)}
+.pj-tools{margin:0;font-size:13px}.pj-tools span{color:var(--mute);margin-right:4px}
+.pj-go{margin-top:auto;padding-top:6px;font-size:14px;font-weight:600;color:var(--blue)}
+.pj-go::after{content:" →"}
+.pj-none{padding:20px;border:1.5px dashed var(--line);border-radius:6px;color:var(--mute)}
+/* Case-study pop-up parts */
+.cs-proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin:8px 0 0;background:var(--line);border:1px solid var(--line)}
+.cs-proof div{background:var(--bg);padding:10px 12px}
+.cs-proof dt{font:600 20px/1.1 "Space Grotesk",sans-serif}
+.cs-proof dd{margin:5px 0 0;font-size:13px;line-height:1.4;color:var(--mute)}
+.cs-proof .nx{display:block;margin-top:6px;color:var(--ink);font-weight:500}
+.cs-proof .nx::before{content:none}
+.db .chips{margin-top:6px}
+.db ul b{font-weight:600}
+.cs-links{display:flex;flex-wrap:wrap;gap:4px 20px}.cs-links a{display:inline-flex;align-items:center;min-height:36px;overflow-wrap:anywhere}
+.cs-rel{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.db .cta{margin-top:22px}
+.pj-art rect.m{fill:none}.pj-art rect.m.ff{fill:var(--bg)}
+.pj-art .pto{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+
+/* ===== 17. Contact (section 8): the last drawing sheet, with a four-cell title block ===== */
+.ct .sheet-in{gap:32px}
+.ct-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:start}
+.ct-k{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--hot)!important;margin:0}
+.sheet-in .ct-lead{margin:10px 0 0;font-size:clamp(17px,1.6vw,19px);line-height:1.5;color:var(--ink);max-width:52ch}
+.ct-mail{display:inline-block;margin-top:22px;font:600 clamp(22px,3.4vw,38px)/1.15 "Space Grotesk",sans-serif;letter-spacing:-.02em;color:var(--blue);text-decoration:none;overflow-wrap:anywhere;border-bottom:2px solid var(--blue);padding-bottom:4px}
+.ct-mail:hover{border-bottom-color:var(--hot)}
+.ct-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ct-topics{margin:0;border:1px solid var(--line);background:var(--bg)}
+.ct-topics dt{padding:10px 14px;font-size:13px;font-weight:500;color:var(--mute);border-bottom:1px solid var(--line)}
+.ct-topics dd{margin:0;padding:12px 14px 12px 34px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--mute);position:relative}
+.ct-topics dt+dd{border-top:0}
+.ct-topics dd::before{content:"";position:absolute;left:14px;top:19px;width:8px;height:8px;border:2px solid var(--blue);border-radius:50%}
+.ct-topics b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+.ct-tb{grid-template-columns:repeat(4,auto)}
+.ct-tb span span{padding:0;border:0}
+@media(max-width:860px){.ct-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.ct-tb{grid-template-columns:repeat(2,auto)}.ct-tb>span:nth-child(3){border-left:0}.ct-tb>span:nth-child(n+3){border-top:1px solid var(--line)}.ct-cta .btn{flex:1 1 auto}}
+@media(max-width:420px){.ct-tb{grid-template-columns:minmax(0,1fr)}.ct-tb>span{border-left:0}.ct-tb>span+span{border-top:1px solid var(--line)}}
+.ct .sheet-in .avail{margin-top:18px}
+@media(max-width:420px){.ct .sheet-in .ct-tb{align-self:stretch}}
